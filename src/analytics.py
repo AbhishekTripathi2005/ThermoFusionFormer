@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'antiuav_paper'
-LABELS = {'fixed_g1':'Fixed gap 1','fixed_g2':'Fixed gap 2','fixed_g3':'Fixed gap 3','fixed_g4':'Fixed gap 4','random_gap':'Random gap','adaptive':'Adaptive','adaptive_local':'Local adaptive','asym_adaptive':'Asymmetric','gapfilm_adaptive':'GapFiLM adaptive','learned_gumbel':'Learned Gumbel + GapFiLM'}
+LABELS = {'fixed_g1':'Fixed gap 1','fixed_g2':'Fixed gap 2','fixed_g3':'Fixed gap 3','fixed_g4':'Fixed gap 4','random_gap':'Random gap','adaptive':'Adaptive','adaptive_local':'Local adaptive','asym_adaptive':'Asymmetric','gapfilm_adaptive':'GapFiLM adaptive','learned_gumbel':'ThermoFusionFormer'}
 METRICS = {'precision':'Precision','recall':'Recall','F1':'F1 score','mAP50':'mAP@50','mAP50_95':'mAP@50–95'}
 
 def table(filename):

@@ -4,11 +4,11 @@
 
 KIET Group of Institutions, Ghaziabad, India. Aditya Shukla, Abhishek Tripathi, Abhishek Singh, Abhishek Kumar. Faculty mentor: Akash Kumar.
 
-A seven-page Streamlit research dashboard and inference application built from the v5 notebook, trained weights, experimental CSVs, and research paper.
+A six-page Streamlit research dashboard and inference application built from the v5 notebook, trained weights, experimental CSVs, and research paper.
 
 [GitHub repository](https://github.com/AbhishekTripathi2005/ThermoFusionFormer)
 
-![Overview dashboard](screenshots/overview.png)
+![Infrared UAV detection dashboard](screenshots/detection.png)
 
 ## Run on Windows
 
@@ -62,14 +62,13 @@ Three seeds (42/43/44), sequence split 160/67/91 (318 sequences). Values from `a
 | Best fixed gap (1) | 49.39% | 45.38% | 47.27% | 39.81% | 13.48% |
 | Learned Gumbel + GapFiLM | 54.44% | 46.85% | 50.36% | 47.07% | 17.87% |
 
-Improvements of 7.26 pp and 4.39 pp respectively. External YOLOv8-s references: single-frame mAP@50 88.39%, three-frame mAP@50 89.49%, with different architecture and initialization. They are shown as contextual results. The v5 latency CSV is empty, so no latency/parameter/FLOP results are asserted. The original cue diagnostics and failure-case figures are reproduced as recorded evidence.
+Improvements of 7.26 pp and 4.39 pp respectively over the matched fixed-gap policy. The dashboard focuses on the proposed model and matched temporal policies. The full original experimental artifacts remain in the research data. The v5 latency CSV is empty, and the original cue diagnostics and failure-case figures are reproduced as recorded evidence.
 
 ## Demo guide (evaluation)
 
-- **Overview:** show the research metrics, dataset split and six-candidate triplet concept.
 - **Detection:** use a short real infrared clip; show the selected triplets, actual confidence threshold and exported results.
 - **Temporal Sampling:** show how motion/contrast/redundancy influence heuristic selection. Switch to the learned selector to see the restored checkpoint decisions.
-- **Research Results:** compare val/test performance, error bars, seeds, and training curves. Explain the external detector reference context.
+- **Research Results:** show ThermoFusionFormer val/test performance, matched temporal policy experiments, error bars, seeds, and training curves.
 - **Research Analysis:** show sequence CIs, size/clutter/brightness recall, selection sensitivity, and failure cases.
 - **Architecture:** explain the selected three-frame input and gap conditioning, then download the paper from About.
 

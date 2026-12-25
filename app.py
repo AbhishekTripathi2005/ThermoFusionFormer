@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from src.analytics import DATA, ROOT, LABELS, METRICS, table, headline
+from src.analytics import DATA, ROOT, LABELS, METRICS, table
 from src.temporal_sampler import analyze_window, score_candidates
 from src.inference import Detector, missing_files, load_selector, learned_selection
 from src.video_processor import read_window, process_video
@@ -19,10 +19,10 @@ st.markdown('''<style>
 [data-testid="stMetricValue"] {color:#77e5f1; font-weight:650;}
 [data-testid="stMetricDelta"] {font-size:14px;}
 h1,h2,h3 {letter-spacing:-.025em;} .eyebrow {color:#61d4e5;font-size:12px;letter-spacing:.17em;font-weight:700;margin-bottom:9px;}
-.hero {padding:24px 27px;background:linear-gradient(110deg,#182d46,#112038);border:1px solid #304b66;border-radius:17px;margin-bottom:24px;}
-.hero h1 {font-size:2.65rem;margin:0 0 12px;color:white;} .hero p {color:#b5c8db;font-size:1.05rem;line-height:1.6;margin:0;}
 </style>''',unsafe_allow_html=True)
-PAGES = ['Overview','Infrared UAV Detection','Temporal Sampling','Research Results','Research Analysis','Architecture','About & Documentation']
+PAGES = ['Infrared UAV Detection','Temporal Sampling','Research Results','Research Analysis','Architecture','About & Documentation']
+if st.session_state.get('page') not in PAGES:
+    st.session_state['page'] = PAGES[0]
 with st.sidebar:
     st.markdown('<p class="eyebrow">KIET · RESEARCH PROJECT</p>',unsafe_allow_html=True)
     st.title('ThermoFusionFormer')
@@ -76,26 +76,7 @@ def temp_upload(upload, suffix):
 def remove_temp(path):
     path.unlink(missing_ok=True); path.parent.rmdir()
 
-if page=='Overview':
-    learned,fixed=headline()
-    st.markdown('''<div class="hero"><p class="eyebrow">COMPUTER VISION RESEARCH</p><h1>ThermoFusionFormer</h1><p>Gap-Conditioned Temporal Triplet Selection for Infrared UAV Small-Object Detection</p><p style="margin-top:14px">Selective temporal evidence and gap-conditioned feature modulation for small targets in thermal video.</p></div>''',unsafe_allow_html=True)
-    a,b,c,d=st.columns(4)
-    a.metric('Test mAP@50',f'{learned.mAP50_mean:.2f}%',f'{learned.mAP50_mean-fixed.mAP50_mean:+.2f} pp vs best fixed')
-    b.metric('Test mAP@50–95',f'{learned.mAP50_95_mean:.2f}%',f'{learned.mAP50_95_mean-fixed.mAP50_95_mean:+.2f} pp')
-    c.metric('Sequence count','318', '160 train / 67 val / 91 test',delta_color='off')
-    d.metric('Temporal selection','3 of 9',f'{load("summary_mean_std.csv").variant.nunique()} evaluated policies',delta_color='off')
-    st.subheader('Held-out performance')
-    left,right=st.columns([1.65,1])
-    with left: result_chart()
-    with right:
-        st.markdown('### Research contribution')
-        st.write('A learned Gumbel selector chooses a three-frame infrared triplet from six candidate patterns. GapFiLM conditions detector features on the selected temporal intervals.')
-        st.markdown('### Detection metrics'); st.metric('Precision',f'{learned.precision_mean:.2f}%'); st.metric('Recall',f'{learned.recall_mean:.2f}%'); st.metric('F1 score',f'{learned.F1_mean:.2f}%')
-    st.caption('Source: summary_mean_std.csv, v5 notebook sequence counts. All scores are percentages and means over three seeds.')
-    a,b=st.columns(2)
-    a.button('Open detection workspace',on_click=lambda:st.session_state.update(page=PAGES[1]),width='stretch')
-    b.button('Explore research results',on_click=lambda:st.session_state.update(page=PAGES[3]),width='stretch')
-elif page==PAGES[1]:
+if page=='Infrared UAV Detection':
     heading('Infrared UAV Detection','Run the learned seed-42 temporal model over infrared video.')
     mode=st.radio('Mode',['Live checkpoint inference','Recorded results demonstration'],horizontal=True,index=1 if missing_files() else 0)
     if mode.startswith('Recorded'): recorded_demo()
@@ -104,7 +85,7 @@ elif page==PAGES[1]:
         if missing:
             st.error('Required files: '+', '.join(missing)); recorded_demo()
         else:
-            st.selectbox('Model',['Learned Gumbel + GapFiLM / seed 42'])
+            st.selectbox('Model',['ThermoFusionFormer · Learned Gumbel + GapFiLM / seed 42'])
             col1,col2=st.columns([2,1]); upload=col1.file_uploader('Infrared video',type=['mp4','avi','png','jpg','jpeg']); conf=col2.slider('Confidence threshold',0.05,0.95,0.25,0.05)
             if upload and Path(upload.name).suffix.lower() in {'.jpg','.jpeg','.png'}:
                 st.warning('This trained model requires nine sequential frames. Choose a video with at least nine frames. A single-frame checkpoint is unavailable.')
@@ -128,7 +109,7 @@ elif page==PAGES[1]:
                         output.unlink(missing_ok=True); remove_temp(source)
                 if 'detection_result' in st.session_state:
                     video,df=st.session_state['detection_result']; st.dataframe(df,width='stretch'); st.download_button('Download annotated MP4',video,'annotated.mp4','video/mp4'); st.download_button('Download detection CSV',df.to_csv(index=False),'detections.csv','text/csv')
-elif page==PAGES[2]:
+elif page=='Temporal Sampling':
     heading('Temporal sampling','Inspect candidate triplets and how motion, contrast and redundancy affect selection.')
     upload=st.file_uploader('Inspect an infrared video window',type=['mp4','avi'])
     start=st.number_input('Window start frame (zero-based)',min_value=0,value=0,step=1,disabled=not bool(upload))
@@ -162,21 +143,27 @@ elif page==PAGES[2]:
     if logits is not None: df['Learned logit']=logits
     st.dataframe(df,hide_index=True,width='stretch')
     st.latex(r'S_k = \alpha M_k + \beta C_k - \gamma R_k')
-elif page==PAGES[3]:
-    heading('Research results','Matched detector comparisons, held-out performance, and seed-level variability.')
-    cols=st.columns(2); split=cols[0].radio('Split',['test','val'],horizontal=True); metric=cols[1].selectbox('Metric',list(METRICS),format_func=lambda m:METRICS[m]); result_chart(split,metric)
-    df=load('summary_mean_std.csv').query('split == @split'); st.dataframe(df[['variant','n_seeds',*METRICS]],hide_index=True,width='stretch')
-    raw=load('all_runs_per_seed.csv').query('split == @split'); chart(px.bar(raw,x='variant',y=metric,color=raw.seed.astype(str),barmode='group',color_discrete_sequence=['#5dcddd','#5a7dc1','#79e5ae'],labels={metric:METRICS[metric]+' (%)','color':'Seed'}), title='Per-seed comparison')
+elif page=='Research Results':
+    heading('Research results','ThermoFusionFormer performance, temporal sampling experiments, and seed-level variability.')
+    cols=st.columns(2); split=cols[0].radio('Split',['test','val'],horizontal=True); metric=cols[1].selectbox('Metric',list(METRICS),index=3,format_func=lambda m:METRICS[m])
+    learned=load('summary_mean_std.csv').query('split == @split and variant == "learned_gumbel"').iloc[0]
+    st.subheader('ThermoFusionFormer · '+split.title()+' performance')
+    for col, key in zip(st.columns(len(METRICS)),METRICS):
+        col.metric(METRICS[key],f'{learned[key+"_mean"]:.2f}%')
+    st.caption('Recorded mean scores over three seeds (42, 43, 44).')
+    st.subheader('Matched temporal policy evaluation')
+    result_chart(split,metric)
+    df=load('summary_mean_std.csv').query('split == @split').copy(); df['Policy']=df.variant.map(LABELS); st.dataframe(df[['Policy','n_seeds',*METRICS]],hide_index=True,width='stretch')
+    raw=load('all_runs_per_seed.csv').query('split == @split').copy(); raw['Policy']=raw.variant.map(LABELS); chart(px.bar(raw,x='Policy',y=metric,color=raw.seed.astype(str),barmode='group',color_discrete_sequence=['#5dcddd','#5a7dc1','#79e5ae'],labels={metric:METRICS[metric]+' (%)','color':'Seed'}), title='Per-seed comparison')
     st.subheader('Training curves'); a,b=st.columns(2); variant=a.selectbox('Policy',list(LABELS),format_func=LABELS.get); seed=b.selectbox('Seed',[42,43,44]); df=load(f'antiuav_paper__{variant}__s{seed}_results.csv'); metrics=[c for c in df if c.startswith('metrics/')]; chart(px.line(df,x='epoch',y=metrics,title='Validation metrics over epochs')); chart(px.line(df,x='epoch',y=[c for c in df if 'loss' in c]),title='Training and validation losses')
-    st.subheader('External YOLOv8-s references'); st.warning('External reference detectors differ in architecture and initialization. These results are contextual.'); ext=load('external_yolov8_baselines.csv'); st.dataframe(ext.groupby('variant')[list(METRICS)].mean().round(2),width='stretch')
-elif page==PAGES[4]:
+elif page=='Research Analysis':
     heading('Research analysis','Sequence-level uncertainty, stratified performance and recorded selection diagnostics.')
     ci=load('sequence_bootstrap_ci95.csv'); fig=go.Figure(go.Scatter(x=ci.delta_seq_recall_pp,y=ci.variant,mode='markers',marker=dict(color='#56dbe6',size=11),error_x=dict(type='data',symmetric=False,array=ci.ci95_high-ci.delta_seq_recall_pp,arrayminus=ci.delta_seq_recall_pp-ci.ci95_low))); fig.add_vline(x=0,line_dash='dash'); chart(fig,title='Sequence recall difference vs recorded reference · 95% CI',height=430); st.dataframe(ci,hide_index=True)
     part=load('stratified_size_clutter_breakdown.csv'); st.subheader('Stratified recall'); chart(px.imshow(part.set_index('variant'),text_auto='.1f',color_continuous_scale='teal'),height=460)
     st.image(str(DATA/'fig_stratified_breakdown.png'),caption='Saved stratified evaluation'); st.subheader('Temporal selection and cue sensitivity'); st.image(str(DATA/'fig_cue_ablation_and_sensitivity.png'),caption='Saved selection-level coefficient sensitivity and temporal-gap distributions')
     st.dataframe(load('detector_and_selection_ablation.csv'),hide_index=True,width='stretch'); st.caption('Selection distributions are selection-level diagnostics. Detector metrics are available only where reported in the CSV and do not establish individual module effects.')
     st.subheader('Failure cases'); st.image(str(DATA/'fig_failure_cases.png')); st.subheader('Latency'); latency=load('latency_benchmark_v5.csv'); st.info('The supplied v5 latency CSV is empty.') if latency.empty else st.dataframe(latency)
-elif page==PAGES[5]:
+elif page=='Architecture':
     heading('Architecture & methodology','Implementation diagram and equations from the supplied paper and v5 notebook.')
     st.image(str(ROOT/'assets/architecture.png'),caption='Figure 1 · final research paper',width='stretch')
     st.image(str(DATA/'fig3_temporal_patterns_v5.png'),caption='Six temporal patterns')
@@ -185,4 +172,4 @@ else:
     heading('About & documentation','ThermoFusionFormer · KIET Group of Institutions, Ghaziabad, India')
     st.markdown('### Research team\n- Aditya Shukla\n- Abhishek Tripathi\n- Abhishek Singh\n- Abhishek Kumar\n\n**Faculty mentor** Akash Kumar')
     st.download_button('Download research paper',(ROOT/'research/paper.pdf').read_bytes(),'ThermoFusionFormer-paper.pdf','application/pdf'); st.download_button('Download v5 notebook source',(ROOT/'research/notebook_v5.ipynb').read_bytes(),'notebook_v5.ipynb')
-    st.markdown('### Dataset\nAnti-UAV RGBT infrared sequences, split by sequence into 160 training, 67 validation and 91 held-out test sequences. Three seeds (42, 43, 44).\n\n### Installation'); st.code('pip install -r requirements.txt\npython -m streamlit run app.py',language='bash'); st.write('See README for checkpoint and pinned fork setup. The research detector requires temporal video. The external baseline scores are recorded reference results.'); st.markdown('[GitHub repository](https://github.com/AbhishekTripathi2005/ThermoFusionFormer)')
+    st.markdown('### Dataset\nAnti-UAV RGBT infrared sequences, split by sequence into 160 training, 67 validation and 91 held-out test sequences. Three seeds (42, 43, 44).\n\n### Installation'); st.code('pip install -r requirements.txt\npython -m streamlit run app.py',language='bash'); st.write('See README for checkpoint and pinned fork setup. The research detector requires temporal video.'); st.markdown('[GitHub repository](https://github.com/AbhishekTripathi2005/ThermoFusionFormer)')
