@@ -1,0 +1,22 @@
+.............                                                            [100%]
+============================== warnings summary ===============================
+tests/test_research.py::test_checkpoint_video
+  vendor\OSFormer\ultralytics\yolo\utils\checks.py:16: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+    import pkg_resources as pkg
+
+tests/test_research.py::test_checkpoint_video
+tests/test_research.py::test_checkpoint_video
+  .deps\thop\profile.py:12: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(torch.__version__) < LooseVersion("1.0.0"):
+
+tests/test_research.py::test_checkpoint_video
+tests/test_research.py::test_checkpoint_video
+  .deps\thop\profile.py:68: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(torch.__version__) >= LooseVersion("1.1.0"):
+
+tests/test_research.py::test_checkpoint_video
+  torch\functional.py:504: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\native\TensorShape.cpp:4223.)
+    return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+13 passed, 6 warnings in 48.37s

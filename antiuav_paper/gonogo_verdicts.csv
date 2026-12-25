@@ -1,0 +1,6 @@
+candidate,vs_best_fixed,delta_mAP50_pp,seed_wins,verdict
+adaptive,fixed_g1,-24.49,0/3,NO-GO
+adaptive_local,fixed_g1,-28.41,0/3,NO-GO
+asym_adaptive,fixed_g1,-25.79,0/3,NO-GO
+gapfilm_adaptive,fixed_g1,-25.6,0/3,NO-GO
+learned_gumbel,fixed_g1,7.26,3/3,GO

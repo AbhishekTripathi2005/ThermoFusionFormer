@@ -1,0 +1,7 @@
+variant,vs_ref,delta_seq_recall_pp,ci95_low,ci95_high,wilcoxon_p
+fixed_g3,fixed_g1,-30.65,-35.72,-25.48,0.0
+fixed_g4,fixed_g1,-30.78,-36.49,-25.6,0.0
+adaptive,fixed_g1,-9.3,-14.22,-4.43,0.0003
+asym_adaptive,fixed_g1,-23.39,-28.01,-19.18,0.0
+gapfilm_adaptive,fixed_g1,-22.5,-27.03,-18.03,0.0
+learned_gumbel,fixed_g1,32.97,26.56,39.7,0.0

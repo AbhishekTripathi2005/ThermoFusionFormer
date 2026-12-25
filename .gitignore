@@ -1,0 +1,13 @@
+.deps/
+.venv/
+venv/
+.runtime/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pt
+*.part
+vendor/
+*.zip
+screenshots/server.log
+.env

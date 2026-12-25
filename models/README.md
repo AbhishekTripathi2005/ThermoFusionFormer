@@ -1,0 +1,1 @@
+Authorized checkpoint files (downloaded from the owner's shared Drive). Keep both in this directory. Full model weights use dill and the pinned OSFormer fork. See README for checksums and setup. Do not commit .pt files to GitHub.
