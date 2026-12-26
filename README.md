@@ -27,6 +27,12 @@ python -m streamlit run app.py
 
 Use compatible PyTorch and torchvision installations for your CPU/CUDA system. The detector automatically uses CUDA when available or CPU otherwise. `run.sh` supports Linux/macOS. The optional `.deps` directory is only a local installation. The complete ZIP contains the paired model files and pinned detector source; install dependencies after extracting. GitHub publication excludes model weights and vendor files.
 
+## Hosted Render research demo
+
+The free Render web service uses `render.yaml` and `requirements-render.txt`. It displays recorded results, the interactive temporal sampling tool, research analysis, methodology, and documentation within the available memory budget. The local checkpoint edition provides live detector inference.
+
+For a manually configured Render service, use `pip install -r requirements-render.txt` as the build command and `python -m streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true` as the start command. Set `THERMOFUSION_DEMO_ONLY=1`.
+
 ## Checkpoints and source
 
 Request the two matching checkpoints directly from the research team through their authorized shared Google Drive folder. Place them under `models/` on your machine:

@@ -19,4 +19,6 @@ tests/test_research.py::test_checkpoint_video
     return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-13 passed, 6 warnings in 41.58s
+14 passed, 6 warnings in 48.00s
+
+Hosted Render mode: all six pages passed with the torch runtime unavailable.

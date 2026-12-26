@@ -60,6 +60,6 @@ def test_checkpoint_video(tmp_path):
 
 
 def test_missing_checkpoint(monkeypatch,tmp_path):
-    import src.inference as inf
+    import src.model_files as inf
     monkeypatch.setattr(inf,'BEST',inf.ROOT/'nonexistent.pt')
     assert 'nonexistent.pt' in inf.missing_files()

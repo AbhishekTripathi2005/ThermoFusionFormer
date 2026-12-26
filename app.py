@@ -1,4 +1,5 @@
 import tempfile
+import os
 from pathlib import Path
 import cv2
 import numpy as np
@@ -8,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from src.analytics import DATA, ROOT, LABELS, METRICS, table
 from src.temporal_sampler import analyze_window, score_candidates
-from src.inference import Detector, missing_files, load_selector, learned_selection
+from src.model_files import missing_files, NOVELTY
 from src.video_processor import read_window, process_video
 
 st.set_page_config(page_title='ThermoFusionFormer', page_icon='🛰️', layout='wide')
@@ -21,6 +22,7 @@ st.markdown('''<style>
 h1,h2,h3 {letter-spacing:-.025em;} .eyebrow {color:#61d4e5;font-size:12px;letter-spacing:.17em;font-weight:700;margin-bottom:9px;}
 </style>''',unsafe_allow_html=True)
 PAGES = ['Infrared UAV Detection','Temporal Sampling','Research Results','Research Analysis','Architecture','About & Documentation']
+DEMO_ONLY = os.getenv('THERMOFUSION_DEMO_ONLY') == '1'
 if st.session_state.get('page') not in PAGES:
     st.session_state['page'] = PAGES[0]
 with st.sidebar:
@@ -29,7 +31,8 @@ with st.sidebar:
     st.caption('Infrared UAV detection · v5')
     page = st.radio('Workspace',PAGES,key='page',label_visibility='collapsed')
     st.divider()
-    if missing_files(): st.warning('Recorded results mode')
+    if DEMO_ONLY: st.info('Hosted research demo')
+    elif missing_files(): st.warning('Recorded results mode')
     else: st.success('Checkpoint files present')
     st.caption('Anti-UAV · seed 42 / 43 / 44')
     st.caption('Saved experimental artifacts')
@@ -38,10 +41,14 @@ with st.sidebar:
 def load(name): return table(name)
 
 @st.cache_resource
-def detector(): return Detector()
+def detector():
+    from src.inference import Detector
+    return Detector()
 
 @st.cache_resource
-def selector(): return load_selector()
+def selector():
+    from src.inference import load_selector
+    return load_selector()
 
 
 def chart(fig, **kwargs):
@@ -77,8 +84,12 @@ def remove_temp(path):
     path.unlink(missing_ok=True); path.parent.rmdir()
 
 if page=='Infrared UAV Detection':
-    heading('Infrared UAV Detection','Run the learned seed-42 temporal model over infrared video.')
-    mode=st.radio('Mode',['Live checkpoint inference','Recorded results demonstration'],horizontal=True,index=1 if missing_files() else 0)
+    heading('Infrared UAV Detection','Explore saved detector results and temporal video inference.')
+    if DEMO_ONLY:
+        st.info('This hosted edition displays verified experiment results. Use Temporal Sampling for interactive video analysis, or run the local checkpoint edition for live detection.')
+        mode='Recorded results demonstration'
+    else:
+        mode=st.radio('Mode',['Live checkpoint inference','Recorded results demonstration'],horizontal=True,index=1 if missing_files() else 0)
     if mode.startswith('Recorded'): recorded_demo()
     else:
         missing=missing_files()
@@ -123,12 +134,17 @@ elif page=='Temporal Sampling':
         for i in range(9):
             image=np.zeros((100,160),np.uint8)+35; cv2.circle(image,(30+10*i,50),3,220,-1); frames.append(image)
         st.info('Synthetic moving-point example for demonstrating cue computation. Upload video for research footage.')
-    policy=st.selectbox('Selection policy',['Heuristic (six candidates)','Learned Gumbel','Fixed gap 1','Fixed gap 2','Fixed gap 3','Fixed gap 4','Random gap','Local heuristic (four candidates)'])
+    policies=['Heuristic (six candidates)','Fixed gap 1','Fixed gap 2','Fixed gap 3','Fixed gap 4','Random gap','Local heuristic (four candidates)']
+    if not DEMO_ONLY and NOVELTY.exists():
+        policies.insert(1,'Learned Gumbel')
+    policy=st.selectbox('Selection policy',policies)
     rows=analyze_window(frames,local=policy.startswith('Local'))
     coeff=st.columns(3); alpha=coeff[0].slider('Motion coefficient',0.,1.,.55); beta=coeff[1].slider('Contrast coefficient',0.,1.,.35); gamma=coeff[2].slider('Redundancy penalty',0.,1.,.25)
     scores=score_candidates(rows,dict(alpha=alpha,beta=beta,gamma=gamma,local=policy.startswith('Local'))); k=int(scores.argmax()); logits=None
     if policy=='Learned Gumbel':
-        try: k,logits=learned_selection(rows,selector()); st.success('Trained seed-42 selector restored. Fixed notebook prior used.')
+        try:
+            from src.inference import learned_selection
+            k,logits=learned_selection(rows,selector()); st.success('Trained seed-42 selector restored. Fixed notebook prior used.')
         except Exception as e: st.warning(f'Learned selector unavailable. Showing heuristic selection: {e}')
     elif policy.startswith('Fixed'): k=int(policy[-1])-1
     elif policy=='Random gap': k=int(np.random.RandomState(42).randint(4))

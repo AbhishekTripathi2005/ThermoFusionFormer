@@ -21,3 +21,13 @@ def test_navigation_and_research_scope():
     assert not app.exception
     assert '47.07%' in [metric.value for metric in app.metric]
     assert not any('YOLOv8' in heading.value for heading in app.subheader)
+
+
+def test_render_demo_mode(monkeypatch):
+    monkeypatch.setenv('THERMOFUSION_DEMO_ONLY','1')
+    app=AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py'),default_timeout=120).run()
+    assert not app.exception
+    assert any('hosted edition' in item.value for item in app.info)
+    app.sidebar.radio[0].set_value('Temporal Sampling').run()
+    assert not app.exception
+    assert 'Learned Gumbel' not in app.selectbox[0].options

@@ -10,16 +10,7 @@ from torch import nn
 from .gapfilm import GapFiLMModulator
 from .gumbel_selector import GumbelTemporalSelector
 from .temporal_sampler import analyze_window
-
-ROOT = Path(__file__).resolve().parents[1]
-STEM = 'antiuav_paper__learned_gumbel__s42'
-BEST = ROOT / 'models' / f'{STEM}_best.pt'
-NOVELTY = ROOT / 'models' / f'{STEM}_novelty_state.pt'
-FORK = ROOT / 'vendor' / 'OSFormer'
-
-
-def missing_files():
-    return [str(p.relative_to(ROOT)) for p in (BEST, NOVELTY, FORK / 'ultralytics') if not p.exists()]
+from .model_files import ROOT, BEST, NOVELTY, FORK, missing_files
 
 
 def load_selector(path=NOVELTY):
