@@ -3,13 +3,21 @@ services:
     name: thermofusionformer
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements-render.txt
+    buildCommand: pip install -r requirements-render.txt && python prepare_render_model.py
     startCommand: python -m streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
     healthCheckPath: /_stcore/health
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.1
       - key: THERMOFUSION_DEMO_ONLY
+        value: '0'
+      - key: THERMOFUSION_ONNX_MODE
         value: '1'
+      - key: THERMOFUSION_BEST_URL
+        sync: false
+      - key: THERMOFUSION_NOVELTY_URL
+        sync: false
       - key: OMP_NUM_THREADS
         value: '1'
+      - key: STREAMLIT_SERVER_MAX_UPLOAD_SIZE
+        value: '20'

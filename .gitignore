@@ -6,6 +6,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 *.pt
+models/onnx/
 *.part
 vendor/
 *.zip

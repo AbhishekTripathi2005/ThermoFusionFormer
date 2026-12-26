@@ -19,6 +19,8 @@ tests/test_research.py::test_checkpoint_video
     return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-14 passed, 6 warnings in 48.00s
+17 passed, 6 warnings in 27.29s
 
 Hosted Render mode: all six pages passed with the torch runtime unavailable.
+
+Verified ONNX export: three input/gap cases match original PyTorch raw outputs within the exporter tolerances. Trained selector logits match. Hosted video pipeline: 12-frame synthetic clip, actual predictions, annotated MP4 and CSV, 269 MiB peak resident memory with dashboard libraries locally.

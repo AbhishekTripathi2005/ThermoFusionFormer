@@ -31,3 +31,15 @@ def test_render_demo_mode(monkeypatch):
     app.sidebar.radio[0].set_value('Temporal Sampling').run()
     assert not app.exception
     assert 'Learned Gumbel' not in app.selectbox[0].options
+
+
+def test_render_live_mode(monkeypatch):
+    from src.model_files import missing_onnx_files
+    if missing_onnx_files():
+        pytest.skip('Authorized ONNX export absent')
+    monkeypatch.setenv('THERMOFUSION_ONNX_MODE','1')
+    monkeypatch.setenv('THERMOFUSION_DEMO_ONLY','0')
+    app=AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py'),default_timeout=120).run()
+    assert not app.exception
+    assert any('Live model' in item.value for item in app.success)
+    assert 'Live checkpoint inference' in app.radio[0].options or any('Live checkpoint inference' in item.options for item in app.radio)

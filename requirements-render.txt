@@ -3,3 +3,4 @@ plotly>=6,<8
 opencv-python-headless>=4.10,<6
 numpy>=1.26,<3
 pandas>=2,<4
+onnxruntime>=1.19,<2

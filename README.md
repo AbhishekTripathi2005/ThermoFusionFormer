@@ -27,11 +27,18 @@ python -m streamlit run app.py
 
 Use compatible PyTorch and torchvision installations for your CPU/CUDA system. The detector automatically uses CUDA when available or CPU otherwise. `run.sh` supports Linux/macOS. The optional `.deps` directory is only a local installation. The complete ZIP contains the paired model files and pinned detector source; install dependencies after extracting. GitHub publication excludes model weights and vendor files.
 
-## Hosted Render research demo
+## Hosted Render deployment
 
-The free Render web service uses `render.yaml` and `requirements-render.txt`. It displays recorded results, the interactive temporal sampling tool, research analysis, methodology, and documentation within the available memory budget. The local checkpoint edition provides live detector inference.
+The free Render service uses a lightweight, verified ONNX Runtime export of the original trained model for live video detection. Its build uses the authorized checkpoint URLs, validates their SHA-256 hashes, and verifies the exported raw box coordinates, scores and learned selector logits against PyTorch. No retraining is performed. Live detection on the free service is restricted to short video segments to fit its CPU and memory budget. Actual Render performance must be verified after deployment.
 
-For a manually configured Render service, use `pip install -r requirements-render.txt` as the build command and `python -m streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true` as the start command. Set `THERMOFUSION_DEMO_ONLY=1`.
+Use `render.yaml` as a Blueprint or configure a Python Web Service with these commands:
+
+- Build: `pip install -r requirements-render.txt && python prepare_render_model.py`
+- Start: `python -m streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true`
+
+Set `THERMOFUSION_ONNX_MODE=1`, `THERMOFUSION_DEMO_ONLY=0`, `PYTHON_VERSION=3.13.1` and `OMP_NUM_THREADS=1`. Set `THERMOFUSION_BEST_URL` and `THERMOFUSION_NOVELTY_URL` to the two authorized checkpoint download URLs in Render's environment settings. The URLs and original/exported weights should remain outside the Git repository. If no URLs are present, the app displays recorded results.
+
+To create a verified export locally after installing the pinned detector runtime, run `pip install onnx onnxscript onnxruntime` and `python export_onnx.py`. The export is stored under `models/onnx/` and uses the same 640-pixel triplet and normalized gaps as the local checkpoint edition.
 
 ## Checkpoints and source
 

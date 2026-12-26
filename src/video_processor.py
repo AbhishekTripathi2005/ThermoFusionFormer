@@ -21,7 +21,7 @@ def read_window(path, start=0):
     finally: cap.release()
 
 
-def process_video(source, output, detector, confidence, progress=lambda *args: None):
+def process_video(source, output, detector, confidence, progress=lambda *args: None, max_frames=None):
     cap = cv2.VideoCapture(str(source))
     writer = None
     records, window = [], deque(maxlen=10)
@@ -31,7 +31,9 @@ def process_video(source, output, detector, confidence, progress=lambda *args: N
         fps = cap.get(cv2.CAP_PROP_FPS)
         if not np.isfinite(fps) or fps <= 0: raise ValueError('The video has no valid frame rate.')
         total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        while True:
+        if max_frames is not None:
+            total = min(total,max_frames) if total > 0 else max_frames
+        while max_frames is None or count < max_frames:
             ok, frame = cap.read()
             if not ok: break
             count += 1

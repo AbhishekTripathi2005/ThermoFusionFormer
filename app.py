@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from src.analytics import DATA, ROOT, LABELS, METRICS, table
 from src.temporal_sampler import analyze_window, score_candidates
-from src.model_files import missing_files, NOVELTY
+from src.model_files import missing_files, missing_onnx_files, NOVELTY, ONNX_SELECTOR
 from src.video_processor import read_window, process_video
 
 st.set_page_config(page_title='ThermoFusionFormer', page_icon='🛰️', layout='wide')
@@ -23,6 +23,8 @@ h1,h2,h3 {letter-spacing:-.025em;} .eyebrow {color:#61d4e5;font-size:12px;letter
 </style>''',unsafe_allow_html=True)
 PAGES = ['Infrared UAV Detection','Temporal Sampling','Research Results','Research Analysis','Architecture','About & Documentation']
 DEMO_ONLY = os.getenv('THERMOFUSION_DEMO_ONLY') == '1'
+ONNX_MODE = os.getenv('THERMOFUSION_ONNX_MODE') == '1'
+active_missing = missing_onnx_files if ONNX_MODE else missing_files
 if st.session_state.get('page') not in PAGES:
     st.session_state['page'] = PAGES[0]
 with st.sidebar:
@@ -32,7 +34,8 @@ with st.sidebar:
     page = st.radio('Workspace',PAGES,key='page',label_visibility='collapsed')
     st.divider()
     if DEMO_ONLY: st.info('Hosted research demo')
-    elif missing_files(): st.warning('Recorded results mode')
+    elif active_missing(): st.warning('Recorded results mode')
+    elif ONNX_MODE: st.success('Live model · optimized CPU inference')
     else: st.success('Checkpoint files present')
     st.caption('Anti-UAV · seed 42 / 43 / 44')
     st.caption('Saved experimental artifacts')
@@ -41,12 +44,18 @@ with st.sidebar:
 def load(name): return table(name)
 
 @st.cache_resource
-def detector():
+def detector(onnx_mode):
+    if onnx_mode:
+        from src.onnx_inference import ONNXDetector
+        return ONNXDetector()
     from src.inference import Detector
     return Detector()
 
 @st.cache_resource
-def selector():
+def selector(onnx_mode):
+    if onnx_mode:
+        from src.onnx_inference import ExportedSelector
+        return ExportedSelector()
     from src.inference import load_selector
     return load_selector()
 
@@ -89,14 +98,18 @@ if page=='Infrared UAV Detection':
         st.info('This hosted edition displays verified experiment results. Use Temporal Sampling for interactive video analysis, or run the local checkpoint edition for live detection.')
         mode='Recorded results demonstration'
     else:
-        mode=st.radio('Mode',['Live checkpoint inference','Recorded results demonstration'],horizontal=True,index=1 if missing_files() else 0)
+        mode=st.radio('Mode',['Live checkpoint inference','Recorded results demonstration'],horizontal=True,index=1 if active_missing() else 0)
     if mode.startswith('Recorded'): recorded_demo()
     else:
-        missing=missing_files()
+        missing=active_missing()
         if missing:
             st.error('Required files: '+', '.join(missing)); recorded_demo()
         else:
             st.selectbox('Model',['ThermoFusionFormer · Learned Gumbel + GapFiLM / seed 42'])
+            max_frames=None
+            if ONNX_MODE:
+                st.info('Live detection uses the verified CPU export of the original trained model. The free instance processes a short segment at a time.')
+                max_frames=st.slider('Frames to process from the start of the video',9,60,24)
             col1,col2=st.columns([2,1]); upload=col1.file_uploader('Infrared video',type=['mp4','avi','png','jpg','jpeg']); conf=col2.slider('Confidence threshold',0.05,0.95,0.25,0.05)
             if upload and Path(upload.name).suffix.lower() in {'.jpg','.jpeg','.png'}:
                 st.warning('This trained model requires nine sequential frames. Choose a video with at least nine frames. A single-frame checkpoint is unavailable.')
@@ -113,7 +126,7 @@ if page=='Infrared UAV Detection':
                         if n==1 or n%5==0: preview.image(frame,channels='BGR',width=500)
                     try:
                         with st.spinner('Restoring the model and processing video…'):
-                            model=detector(); df=process_video(source,output,model,conf,progress)
+                            model=detector(ONNX_MODE); df=process_video(source,output,model,conf,progress,max_frames=max_frames)
                         bar.progress(1); st.success(f'Completed on {model.device} · {len(df.query("status == \'detected\'"))} detection records.'); st.session_state['detection_result']=(output.read_bytes(),df)
                     except Exception as exc: st.error(f'Inference unavailable: {exc}')
                     finally:
@@ -135,7 +148,7 @@ elif page=='Temporal Sampling':
             image=np.zeros((100,160),np.uint8)+35; cv2.circle(image,(30+10*i,50),3,220,-1); frames.append(image)
         st.info('Synthetic moving-point example for demonstrating cue computation. Upload video for research footage.')
     policies=['Heuristic (six candidates)','Fixed gap 1','Fixed gap 2','Fixed gap 3','Fixed gap 4','Random gap','Local heuristic (four candidates)']
-    if not DEMO_ONLY and NOVELTY.exists():
+    if not DEMO_ONLY and (ONNX_SELECTOR if ONNX_MODE else NOVELTY).exists():
         policies.insert(1,'Learned Gumbel')
     policy=st.selectbox('Selection policy',policies)
     rows=analyze_window(frames,local=policy.startswith('Local'))
@@ -143,8 +156,12 @@ elif page=='Temporal Sampling':
     scores=score_candidates(rows,dict(alpha=alpha,beta=beta,gamma=gamma,local=policy.startswith('Local'))); k=int(scores.argmax()); logits=None
     if policy=='Learned Gumbel':
         try:
-            from src.inference import learned_selection
-            k,logits=learned_selection(rows,selector()); st.success('Trained seed-42 selector restored. Fixed notebook prior used.')
+            if ONNX_MODE:
+                k,logits=selector(ONNX_MODE).select(rows)
+            else:
+                from src.inference import learned_selection
+                k,logits=learned_selection(rows,selector(ONNX_MODE))
+            st.success('Trained seed-42 selector restored. Fixed notebook prior used.')
         except Exception as e: st.warning(f'Learned selector unavailable. Showing heuristic selection: {e}')
     elif policy.startswith('Fixed'): k=int(policy[-1])-1
     elif policy=='Random gap': k=int(np.random.RandomState(42).randint(4))

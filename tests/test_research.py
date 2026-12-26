@@ -3,6 +3,7 @@ import pytest
 from src.analytics import headline, table
 from src.temporal_sampler import analyze_window, score_candidates
 from src.inference import BEST, NOVELTY, FORK, Detector, load_selector, learned_selection, missing_files
+from src.model_files import missing_onnx_files
 from src.video_processor import read_window, process_video
 import cv2
 
@@ -63,3 +64,25 @@ def test_missing_checkpoint(monkeypatch,tmp_path):
     import src.model_files as inf
     monkeypatch.setattr(inf,'BEST',inf.ROOT/'nonexistent.pt')
     assert 'nonexistent.pt' in inf.missing_files()
+
+
+def test_onnx_nms():
+    from src.onnx_inference import raw_to_boxes
+    raw=np.zeros((1,5,8400),np.float32)
+    raw[0,:,:3]=np.array([[50,50,120],[50,50,120],[20,20,10],[20,20,10],[.9,.8,.7]],np.float32)
+    output=raw_to_boxes(raw,.25)
+    np.testing.assert_allclose(output[:,:5],[[40,40,60,60,.9],[115,115,125,125,.7]],atol=1e-5)
+
+
+@pytest.mark.skipif(bool(missing_onnx_files()),reason='Authorized ONNX export absent')
+def test_onnx_video(tmp_path):
+    from src.onnx_inference import ONNXDetector
+    model=ONNXDetector()
+    path=tmp_path/'input.avi';out=tmp_path/'annotated.mp4'
+    writer=cv2.VideoWriter(str(path),cv2.VideoWriter_fourcc(*'MJPG'),5,(160,100))
+    assert writer.isOpened()
+    for frame in frames(): writer.write(frame)
+    writer.release()
+    df=process_video(path,out,model,.05,max_frames=9)
+    assert len(df[df.status=='warming_up'])==8
+    assert df[df.frame==9].positions.notna().all() and out.stat().st_size>0

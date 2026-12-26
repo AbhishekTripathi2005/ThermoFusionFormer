@@ -3,7 +3,6 @@ from pathlib import Path
 import os
 import sys
 import threading
-import cv2
 import numpy as np
 import torch
 from torch import nn
@@ -11,6 +10,7 @@ from .gapfilm import GapFiLMModulator
 from .gumbel_selector import GumbelTemporalSelector
 from .temporal_sampler import analyze_window
 from .model_files import ROOT, BEST, NOVELTY, FORK, missing_files
+from .detection_input import prepare_triplet, restore_boxes
 
 
 def load_selector(path=NOVELTY):
@@ -95,18 +95,8 @@ class Detector:
         rows = analyze_window(frames, previous)
         index, logits = learned_selection(rows, self.selector)
         row = rows[index]
-        h, w = frames[-1].shape[:2]
-        ratio = min(640 / h, 640 / w)
-        new_w, new_h = round(w * ratio), round(h * ratio)
-        left, top = (640 - new_w) // 2, (640 - new_h) // 2
-        stack = []
-        for offset in row['offs']:
-            image = frames[offset]
-            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
-            resized = cv2.resize(gray, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
-            padded = np.pad(resized, ((top, 640-new_h-top), (left, 640-new_w-left)), constant_values=114)
-            stack.append(padded)
-        tensor = torch.from_numpy(np.stack(stack)).unsqueeze(0).to(self.device).float().div_(255)
+        image, geometry = prepare_triplet(frames, row['offs'])
+        tensor = torch.from_numpy(image).to(self.device)
         with self.lock:
             self.gaps = torch.from_numpy(row['dt']).unsqueeze(0).to(self.device)
             try:
@@ -119,9 +109,7 @@ class Detector:
                 boxes = (pred[:, 10:16] if self.cube else pred[:, :6]).clone().cpu().numpy()
             finally:
                 self.gaps = None
-        boxes[:, [0, 2]] = ((boxes[:, [0, 2]] - left) / ratio).clip(0, w)
-        boxes[:, [1, 3]] = ((boxes[:, [1, 3]] - top) / ratio).clip(0, h)
-        return boxes, row, logits
+        return restore_boxes(boxes, geometry), row, logits
 
 
 if __name__ == '__main__':
