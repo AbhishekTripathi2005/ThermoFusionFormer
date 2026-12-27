@@ -38,6 +38,12 @@ Use `render.yaml` as a Blueprint or configure a Python Web Service with these co
 
 Set `THERMOFUSION_ONNX_MODE=1`, `THERMOFUSION_DEMO_ONLY=0`, `PYTHON_VERSION=3.13.1` and `OMP_NUM_THREADS=1`. Set `THERMOFUSION_BEST_URL` and `THERMOFUSION_NOVELTY_URL` to the two authorized checkpoint download URLs in Render's environment settings. The URLs and original/exported weights should remain outside the Git repository. If no URLs are present, the app displays recorded results.
 
+### Account database
+
+The dashboard requires sign-in once its hosted account database is configured; local development always uses account login. Users can create an account with their name, email and a password of at least 12 characters. Passwords are salted and hashed using Argon2id, with parameterized database queries and a sign-in attempt limit. Sign out clears the user's session and any detection results. Local development uses `.runtime/accounts.sqlite3` by default; this database is excluded from Git.
+
+For the short-term Render evaluation, create a Free PostgreSQL database in the same workspace and region as the web service. Copy its Internal Database URL into the web service's `DATABASE_URL` environment variable, then save and deploy. Account tables are initialized automatically. Render's free PostgreSQL database expires after 30 days. Remove or replace the connection string only when you intend to change the account store.
+
 To create a verified export locally after installing the pinned detector runtime, run `pip install onnx onnxscript onnxruntime` and `python export_onnx.py`. The export is stored under `models/onnx/` and uses the same 640-pixel triplet and normalized gaps as the local checkpoint edition.
 
 ## Checkpoints and source

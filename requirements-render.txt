@@ -4,3 +4,5 @@ opencv-python-headless>=4.10,<6
 numpy>=1.26,<3
 pandas>=2,<4
 onnxruntime>=1.19,<2
+argon2-cffi>=23.1,<26
+psycopg[binary]>=3.2,<4

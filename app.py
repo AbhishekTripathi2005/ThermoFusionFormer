@@ -1,18 +1,22 @@
 import tempfile
 import os
 from pathlib import Path
+import streamlit as st
+from src.auth_ui import require_user, sign_out
+
+st.set_page_config(page_title='ThermoFusionFormer', page_icon='🛰️', layout='wide')
+user = require_user()
+
 import cv2
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import streamlit as st
 from src.analytics import DATA, ROOT, LABELS, METRICS, table
 from src.temporal_sampler import analyze_window, score_candidates
 from src.model_files import missing_files, missing_onnx_files, NOVELTY, ONNX_SELECTOR
 from src.video_processor import read_window, process_video
 
-st.set_page_config(page_title='ThermoFusionFormer', page_icon='🛰️', layout='wide')
 st.markdown('''<style>
 .block-container {padding-top:2.4rem; max-width:1350px; padding-bottom:3rem;}
 [data-testid="stSidebar"] {border-right:1px solid #253650;}
@@ -39,6 +43,12 @@ with st.sidebar:
     else: st.success('Checkpoint files present')
     st.caption('Anti-UAV · seed 42 / 43 / 44')
     st.caption('Saved experimental artifacts')
+    if user is not None:
+        st.divider()
+        st.caption('Signed in as')
+        st.text(user['name'])
+        if st.button('Sign out', width='stretch'):
+            sign_out()
 
 @st.cache_data
 def load(name): return table(name)

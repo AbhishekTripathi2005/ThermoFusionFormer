@@ -1,17 +1,25 @@
 from pathlib import Path
+import time
 from streamlit.testing.v1 import AppTest
 import pytest
 
+
+def authenticated_app():
+    app=AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py'),default_timeout=120)
+    app.session_state['auth_user']={'name':'Test User','email':'test@example.invalid','issued_at':time.time()}
+    return app
+
+
 @pytest.mark.parametrize('page',['Infrared UAV Detection','Temporal Sampling','Research Results','Research Analysis','Architecture','About & Documentation'])
 def test_page(page):
-    app=AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py'),default_timeout=120)
+    app=authenticated_app()
     app.session_state['page']=page
     app.run()
     assert not app.exception
 
 
 def test_navigation_and_research_scope():
-    app=AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py'),default_timeout=120)
+    app=authenticated_app()
     app.session_state['page']='Overview'
     app.run()
     assert not app.exception
@@ -25,7 +33,7 @@ def test_navigation_and_research_scope():
 
 def test_render_demo_mode(monkeypatch):
     monkeypatch.setenv('THERMOFUSION_DEMO_ONLY','1')
-    app=AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py'),default_timeout=120).run()
+    app=authenticated_app().run()
     assert not app.exception
     assert any('hosted edition' in item.value for item in app.info)
     app.sidebar.radio[0].set_value('Temporal Sampling').run()
@@ -39,7 +47,7 @@ def test_render_live_mode(monkeypatch):
         pytest.skip('Authorized ONNX export absent')
     monkeypatch.setenv('THERMOFUSION_ONNX_MODE','1')
     monkeypatch.setenv('THERMOFUSION_DEMO_ONLY','0')
-    app=AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'app.py'),default_timeout=120).run()
+    app=authenticated_app().run()
     assert not app.exception
     assert any('Live model' in item.value for item in app.success)
     assert 'Live checkpoint inference' in app.radio[0].options or any('Live checkpoint inference' in item.options for item in app.radio)
